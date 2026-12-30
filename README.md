@@ -1,8 +1,32 @@
-# T10 单卡导风罩 V5
+# T10 单卡导风罩 V4 / V5 / V6
 
-适用于本项目中厚尚 4U410、科脑 X99 T8D、被动散热 T10 和靠硬盘侧的 120 mm 前扇组合。几何依据为已试装的 V4 和装机反馈。V5 完成数字几何检查，尚未装机、测温或做 CFD。
+## CFD 结果与 V6
 
-**成品只打印 [T10_V5.stl](print/T10_V5.stl) 一件。** 可先用 [T10_V5_fit.stl](print/T10_V5_fit.stl) 检查上排孔、框底和线束。它是从入口截取的约 9.27 mm 厚试片，试完取下，不能叠装。
+[中文工程报告](docs/CFD_report.md) · [计算方法与复现](docs/CFD_methodology.md) · [形状优化](docs/optimization_report.md) · [14 页图表](results/figures/T10_CFD.pdf) · [优化历史](results/optimization/history.csv)
+
+已在 Slurm 上执行 OpenFOAM v2512 仿真。假设中档风扇、二次压流曲线、中等鳍片阻力和 V4/V5/V6 分别为 2/1/1 mm 端隙，细网格穿卡风量约为 **1.732 / 1.753 / 1.753 CFM**。V6 与 V5 差别小于网格误差。实际风扇、装配间隙和显卡阻力尚未标定，优先在已装 V4 上做临时密封和压差测试。
+
+[V6 打印件](print/T10_V6.stl) · [V6 离线三维预览](web/T10_V6.html) · [V6 内腔，单位 m](geometry/T10_V6_air_m.obj) · [V4 重建内腔](geometry/T10_V4_air_m.obj)
+
+V6 已通过数字检查，未实物试装。打印前请核对 Z≈72 mm 处侧壁余隙与贴框边的线束位置。V5 和 V6 各自独立安装。运行全流程用 `bash cfd/scripts/run.sh`，依赖和平台说明见方法文档。
+
+## 从 V6 派生封边版
+
+选定的母版是 `lhs_31`。直接编辑网格可用 [毫米制 STL](print/T10_V6.stl)。参数化修改可从 [V6 构建脚本](optimization/geometry/build.js) 和 [六个覆盖参数](geometry/T10_V6_parameters.json) 入手，其余尺寸沿用 [V5 几何内核](src/shape.js)。用 Node.js 18 及以上版本，在仓库根目录执行以下命令，能在独立目录中还原母版，无需安装 OpenFOAM。
+
+```sh
+mkdir -p .cfd/v6-base
+(cd .cfd/v6-base && node ../../optimization/geometry/build.js "$(cat ../../geometry/T10_V6_parameters.json)" T10_V6 release)
+cmp print/T10_V6.stl .cfd/v6-base/T10_V6.stl
+```
+
+母版保留 V5 的风扇侧 1.8 mm 薄边。卡端沿 +Z，末面在 Z=85.5 mm，中心 (−11, 18) mm，净口 10 × 58 mm、外廓 14 × 62 mm。卡端的 1 mm 是仿真假设，封边厚度应按实测余隙确定。派生件建议另存，避免覆盖母版。
+
+## 原版 V5 打印说明
+
+适用于本项目中厚尚 4U410、科脑 X99 T8D、被动散热 T10 和靠硬盘侧的 120 mm 前扇组合。几何依据为已试装的 V4 和装机反馈。V5 完成数字几何检查和假设工况 CFD，尚未装机、测温。
+
+**选择 V5 时成品只打印 [T10_V5.stl](print/T10_V5.stl) 一件。** 可先用 [T10_V5_fit.stl](print/T10_V5_fit.stl) 检查上排孔、框底和线束。它是从入口截取的约 9.27 mm 厚试片，试完取下，不能叠装。
 
 ![风道正面、侧面、开口及截面积对比](docs/T10_V5.png)
 

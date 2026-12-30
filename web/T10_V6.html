@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>T10 V6 单卡导风罩</title>
+<style>
+:root{font-family:system-ui,"Microsoft YaHei",sans-serif;color:#102f43;background:#eef4f6;font-size:15px}
+*{box-sizing:border-box}body{margin:0}main{max-width:1190px;padding:28px;margin:auto}header,.row,.nav{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header{margin-bottom:20px}h1{font-size:26px;margin:0 0 7px}h2{font-size:18px;margin:0}p{margin:0;color:#4c6574;line-height:1.65}
+small,.note{font-size:13px;line-height:1.6;color:#536e7b}small{display:block}strong{font-weight:650;color:#086a60}
+section{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(300px,1fr);gap:18px}article,aside,footer{background:white;border-radius:16px;border:1px solid #d6e2e6;padding:20px}
+article{min-width:0;display:flex;flex-direction:column}.nav{flex-wrap:wrap;justify-content:center}.nav button{font-size:13px;padding:7px 12px}
+button,select,input{font:inherit;border:1px solid #c5d5de;border-radius:8px;color:#133f55;background:white;padding:8px 10px;cursor:pointer}
+input{min-width:0;width:100%;margin-top:5px;cursor:text;font-variant-numeric:tabular-nums}input[type=checkbox]{width:auto;accent-color:#0b746a}
+button:hover{background:#e8f7f4}button:disabled{opacity:.45;cursor:default}select{width:100%;margin:15px 0 7px}input:invalid{border-color:#ad4700}
+canvas{width:100%;height:clamp(310px,49vh,525px);display:block;touch-action:none;cursor:grab;flex:1 1 auto}canvas:active{cursor:grabbing}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;margin-top:16px;border-top:1px solid #dbe6eb;padding-top:16px}
+.stats div+div{border-left:1px solid #dbe6eb}.stats b{font-size:21px}.stats span{font-size:12px}
+.params{display:grid;grid-template-columns:1fr 1fr;gap:13px 16px;margin:12px 0;font-size:14px}.params small{font-size:12px}
+#stl{background:#09675c;color:white;border-color:transparent;flex:1}#stl:hover{background:#095249}#error{color:#a94205;margin:4px 0 10px}
+footer{margin-top:18px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:20px;font-size:14px}footer strong{display:block;margin-bottom:6px}
+#state{font-size:13px;background:#e7f6f2;border-radius:8px;padding:6px 10px}
+@media(max-width:815px){main{padding:12px}section,footer{grid-template-columns:1fr}h1{font-size:21px}article,aside{padding:14px}header .note{display:none}canvas{height:330px}.stats b{font-size:17px}}
+</style>
+<main>
+<header><div><h1>T10 单卡导风罩　/　V6</h1><p>厚尚 4U410　·　科脑 X99 T8D　·　120 mm 前置进风</p></div><div class="note">离线模型　/　单位 mm<br>拖动模型旋转查看</div></header>
+<section><article><div class="row"><strong id="state"></strong><label class="note"><input type="checkbox" id="plug"> 8-pin 示意</label></div>
+<canvas id="model" aria-label="三维导风罩，可拖动旋转"></canvas>
+<div class="nav"><button data-view="-132,20">斜视</button><button data-view="0,0">风扇端</button><button data-view="-90,0">侧视</button><button data-view="180,0">显卡端</button><button data-view="-90,89.9">俯视</button></div>
+<div class="stats"><div><small>当前件长度</small><b id="run"></b> <span>mm</span></div><div><small>入口几何面积</small><b id="area"></b> <span>mm²</span></div><div><small>最陡悬垂 / 相对竖直</small><b id="max"></b> <span>°</span></div></div>
+</article>
+<aside><div class="row"><h2>打印尺寸</h2><button id="reset">恢复默认</button></div>
+<select id="kind" aria-label="选择零件"><option value="duct">整件 · 一体打印</option><option value="base">可选试片 · 风扇端</option></select>
+<p id="hint" class="note"></p>
+<div class="params">
+<label>整罩长度<input type="number" id="length" step=".1" min="82.5" max="88.5" required><small>82.5 至 88.5</small></label>
+<label>出口横向偏移<input type="number" id="dx" step=".1" min="-14" max="-8" required><small>−14 至 −8，负值偏硬盘</small></label>
+<label>入口公称直径<input type="number" id="bore" step=".1" min="108" max="113" required><small>108 至 113</small></label>
+<label>上排通孔直径<input type="number" id="hole" step=".1" min="4.2" max="5.2" required><small>4.2 至 5.2</small></label>
+<label>下缘封边厚度<input type="number" id="lip" step=".1" min="1.4" max="2.4" required><small>1.4 至 2.4，沿风向</small></label>
+<label>SATA 高出框底<input type="number" id="sata" step=".1" min="3" max="9" required><small>3 至 9，另留 10 净空</small></label>
+</div><div id="error" role="alert" class="note"></div>
+<div class="row"><button id="stl">下载 STL</button><button id="scad">导出 SCAD</button></div>
+<p class="note" style="margin-top:12px">SCAD 为当前尺寸的固定网格。导出前在此调整参数。自定义尺寸需另行检查装配和切片。</p>
+</aside></section>
+<footer>
+<div><strong>01　对准风扇</strong><p>从前扇朝机尾看。两上孔间距 105，出口中心下移 18，净口 10 × 58。风扇侧大口朝下，100% 打印。</p></div>
+<div><strong>02　断电试装</strong><p>先把线束拨离下缘，检查封边与扇框贴合。核对 8-pin 卡扣和 SATA 插头。出口不得顶住显卡。</p></div>
+<div><strong>03　检查散热</strong><p>气流为假设工况估算，尚未装机。沿用同一转速和负载，分级比较温升、功率及频率。发现异常立即停测。</p></div>
+</footer></main>
+<script>
+// All geometry uses millimetres. +X CPU, +Y board, +Z downstream.
+// The same functions drive the offline UI, release prints and fluid boundary.
+'use strict'
+const V6=Object.freeze({"length":85.5,"dx":-11,"dy":-18,"W":10,"H":58,"wall":2,"neck":2.13833,"bore":112,"hole":4.6,"lip":1.8,"sata":5,"clearance":10,"reach":50,"powerStart":36,"ease":10.56712,"sideEase":10.03206,"start":14.7568,"shape":1.61037,"fill":0.89347})
+const N=160, TAU=2*Math.PI, outerRadius=59.6, pitch=105, earRadius=7.1
+const clamp=x=>Math.max(0,Math.min(1,x)),mix=(a,b,t)=>a+(b-a)*t
+function smooth(t){t=clamp(t);return t*t*t*(10+t*(6*t-15))}
+function integral(t){return t*t*t*(1-t/2)}
+// Integral of two cubic velocity ramps plus a constant-rate middle.
+// Zero first and second derivative at the end of each contraction.
+function travel(z,len,start,end,first=0) {
+ if(z<=0)return 0
+ if(z>=len)return 1
+ let d=len-end/2-start*(1-first)/2
+ if(z<start)return (first*z+(1-first)*start*integral(z/start))/d
+ if(z>len-end)return 1-end*integral((len-z)/end)/d
+ return (z-start*(1-first)/2)/d
+}
+// C2 join to a flat clearance boundary. Outside the band each argument is exact.
+function smax(a,b,w) {
+ if(w<=1e-10||Math.abs(a-b)>=w)return Math.max(a,b)
+ return b+2*w*integral(.5+(a-b)/(2*w))
+}
+function validate(p) {
+ for(const k in V6) if(!Number.isFinite(p[k]))throw Error('请填写数字 '+k)
+ const ranges={length:[76,106],dx:[-19,-3],dy:[-25,-11],W:[7,15],H:[48,66],
+   wall:[1.8,2.4],neck:[2,7],bore:[104,113],hole:[4,5.5],lip:[1.2,2.6],
+   sata:[0,10],clearance:[10,14],reach:[40,58],powerStart:[30,40],ease:[8,18],sideEase:[10,26],start:[8,22],shape:[1.0,2.4],fill:[0,1]}
+ for(let [k,[a,b]] of Object.entries(ranges))if(p[k]<a||p[k]>b)throw Error(k+' 需在 '+a+' 至 '+b+' 之间')
+ if(-p.dy-p.H/2-p.wall < -13-1e-8)throw Error('上壁侵入供电预留区。请核对 dy、H 和壁厚。')
+ if(-p.dy+p.H/2+p.wall>55)throw Error('出口下沿过低，请核对 dy、H 和壁厚。')
+ if(p.length-p.neck-p.reach<15)throw Error('底部过渡过短，请核对总长、直段和 SATA 范围。')
+ if(p.powerStart>p.length-49.5+1e-6)throw Error('接线预留不足 49.5 mm。请提前完成降顶或调整总长。')
+}
+function profile(p,z) {
+ const {length,wall,neck,dx,dy,W,H,reach,bore,powerStart,ease,sideEase,shape}=p
+ const R=bore/2,stop=length-neck, cap=60-p.sata-p.clearance-wall
+ const f=travel(z,stop,p.start,sideEase,.30),g=f**shape
+ const top=mix(-R,-dy-H/2,travel(z,powerStart,6,ease,.88))
+ const bottom=mix(cap,-dy+H/2,smooth((z-reach)/(stop-reach)))
+ const thick=wall+1.35*(1-smooth((z-powerStart+ease)/ease))
+ return {R,cap,f,g,top,bottom,thick}
+}
+function section(p,z,outer=false) {
+ const {dx,dy,W,H,wall}=p
+ const {R,cap,f,g,top,bottom,thick}=profile(p,z)
+ const w=outer?wall:0,r=R+w
+ return Array.from({length:N},(_,i)=>{
+   const a=i*TAU/N, c=Math.cos(a),s=Math.sin(a)
+   // Each intermediate cross-section blends a cropped circle into a rounded
+   // rectangle. The corner blending band vanishes only at the straight neck.
+   const den=smax(Math.abs(c),Math.abs(s),.58*(1-f))
+   const u=c/den,v=s/den
+   const y0=-smax(-r*s,-cap-w,7)
+   const h=mix((y0+r)/(r+cap+w),.5*(v+1),g)
+   // Bring the section corners out progressively without increasing its
+   // overall width or changing the physical fan and card interfaces.
+   const fullness=p.fill*(1-(1-f)**4)
+   const x=mix(r*mix(c,u,fullness),dx+(W/2+w)*u,f)
+   const y=mix(top-(outer?thick:0),bottom+w,h)
+   return [Math.abs(x)<1e-10?0:x,Math.abs(y)<1e-10?0:y,z]
+ })
+}
+function stations(p){
+ const stop=p.length-p.neck
+ const knots=[0,4,6,p.start,p.powerStart-p.ease,p.powerStart,p.reach,stop-p.sideEase,stop,p.length]
+ const sorted=Array.from(new Set(knots)).sort((a,b)=>a-b)
+ const z=[0]
+ for(let i=1;i<sorted.length;i++){
+   const a=sorted[i-1], b=sorted[i]
+   if(b-a<.0001)continue
+   const k=b===p.length?1:Math.ceil((b-a)/(b<=p.powerStart?.88:1.3))
+   for(let j=1;j<=k;j++)z.push(j===k?b:mix(a,b,j/k))
+ }
+ return z
+}
+// Two circular ears with tangent circular fillets to the circular sealing rim.
+// Draw the contours in a local coordinate system centred on a hole's radial line.
+function rim(p){
+ const R=outerRadius, r=earRadius, d=pitch/Math.SQRT2
+ const span=N/20,alpha=TAU*span/N,C=Math.cos(alpha),S=Math.sin(alpha)
+ const fillet=(R*R+d*d-2*d*R*C-r*r)/(2*(d*C+r-R))
+ const cx=(R+fillet)*C,cy=(R+fillet)*S
+ const beta=Math.atan2(cy,cx-d)
+ const ears=[5*N/8,7*N/8]
+ const rear=[],front=[]
+ for(let i=0;i<N;i++){
+  const a=i*TAU/N
+  let x=R*Math.cos(a), y=R*Math.sin(a)
+  for(let mid of ears){
+    const j=Math.abs(i-mid)
+    if(j>span)continue
+    let X,Y
+    if(j<=span/2){
+      const t=beta*2*j/span;X=d+r*Math.cos(t);Y=r*Math.sin(t)
+    }else{
+      const t=mix(beta,alpha,2*j/span-1);X=cx-fillet*Math.cos(t);Y=cy-fillet*Math.sin(t)
+    }
+    const ang=mid*TAU/N
+    Y*=Math.sign(i-mid)
+    x=X*Math.cos(ang)-Y*Math.sin(ang);y=X*Math.sin(ang)+Y*Math.cos(ang)
+  }
+  const depth=mix(p.lip,4,smooth((-Math.sin(a)+.05)/.45))
+  if(Math.abs(x)<1e-10)x=0
+  if(Math.abs(y)<1e-10)y=0
+  front.push([x,y,0]);rear.push([x,y,depth])
+ }
+ return {front,rear,ears,span}
+}
+function build(p=V6,part='duct') {
+ validate(p)
+ if(!['duct','air','base'].includes(part))throw Error('未知零件 '+part)
+ const zs=stations(p), mesh=[]
+ let zone=0
+ const tri=(a,b,c,rev=false)=>mesh.push(rev?[a,c,b,zone]:[a,b,c,zone])
+ function bridge(a,b,rev=false) {
+   for(let i=0;i<a.length;i++){
+     const j=(i+1)%a.length
+     tri(a[i],a[j],b[j],rev);tri(a[i],b[j],b[i],rev)
+   }
+ }
+ const ins=zs.map(z=>section(p,z))
+ // Capped internal flow domain. Surface tags: 1 inlet, 2 wall, 3 outlet.
+ if(part==='air'){
+   zone=2;for(let j=1;j<ins.length;j++)bridge(ins[j-1],ins[j])
+   for(let i=0;i<N;i++){
+     const j=(i+1)%N
+     zone=1;tri([0,0,0],ins[0][j],ins[0][i])
+     zone=3;tri([p.dx,-p.dy,p.length],ins.at(-1)[i],ins.at(-1)[j])
+   }
+   return mesh
+ }
+ const {front,rear,ears,span}=rim(p)
+ const cache=new Map()
+ const outerStart=rear.map((v,i)=>{
+   if(!cache.has(v[2]))cache.set(v[2],section(p,v[2],true))
+   return cache.get(v[2])[i]
+ })
+ function plate(inside,outside,frontSide){
+  for(let i=0;i<N;i++){
+    if(ears.some(mid=>i>=mid-span&&i<mid+span))continue
+    const j=(i+1)%N
+    tri(inside[i],outside[i],outside[j],frontSide);tri(inside[i],outside[j],inside[j],frontSide)
+  }
+  for(let mid of ears){
+    const a=mid-span,b=mid+span
+    const border=outside.slice(a,b+1).concat(inside.slice(a,b+1).reverse())
+    const cx=mid===ears[0]?-pitch/2:pitch/2,cy=-pitch/2
+    const start=mid*TAU/N
+    const hole=z=>Array.from({length:48},(_,k)=>[cx+p.hole/2*Math.cos(start+k*TAU/48),cy+p.hole/2*Math.sin(start+k*TAU/48),z])
+    const h=hole(frontSide?0:4)
+    // Open the polygon along the radial segment from ear tip to screw bore.
+    // The curved shoulder is concave, so angular zipper triangulation folds.
+    const poly=border.slice(span).concat(border.slice(0,span+1),[h[0]],h.slice().reverse())
+    const side=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0])
+    const sq=(a,b)=>(a[0]-b[0])**2+(a[1]-b[1])**2
+    while(poly.length>=3){
+      let at=-1,best=0
+      for(let i=0,m=poly.length;i<m;i++){
+        const a=poly[(i+m-1)%m],b=poly[i],c=poly[(i+1)%m]
+        const quality=side(a,b,c)/(sq(a,b)+sq(b,c)+sq(a,c))
+        if(!(quality>best))continue
+        if(poly.some(d=>d!==a&&d!==b&&d!==c&&side(a,b,d)>=-1e-9&&
+          side(b,c,d)>=-1e-9&&side(c,a,d)>=-1e-9))continue
+        best=quality;at=i
+      }
+      if(at<0)throw Error('无法构造螺丝耳')
+      const m=poly.length
+      tri(poly[(at+m-1)%m],poly[at],poly[(at+1)%m],frontSide)
+      poly.splice(at,1)
+    }
+    if(frontSide)bridge(h,hole(4),true)
+  }
+ }
+ plate(ins[0],front,true);plate(outerStart,rear,false);bridge(front,rear)
+ const last=part==='base'?zs.findIndex(z=>z>=9):zs.length-1
+ let outside=outerStart
+ // First regular exterior ring must be beyond all four-mm ear seats.
+ for(let j=1;j<=last;j++){
+   zone=2;bridge(ins[j-1],ins[j],true)
+   if(zs[j]<=4)continue
+   const next=section(p,zs[j],true)
+   zone=1;bridge(outside,next);outside=next
+ }
+ zone=3;bridge(outside,ins[last])
+ return mesh
+}
+function area(loop){
+ return .5*loop.reduce((sum,[x,y],i)=>{const v=loop[(i+1)%loop.length];return sum+x*v[1]-y*v[0]},0)
+}
+function normal(a,b,c){
+ const [x,y,z]=b.map((v,i)=>v-a[i]),[u,v,w]=c.map((v,i)=>v-a[i])
+ let n=[y*w-z*v,z*u-x*w,x*v-y*u],m=Math.hypot(...n)
+ if(m<1e-10)throw Error('零面积三角面')
+ return n.map(e=>e/m)
+}
+function stl(tris){
+ let buffer=new ArrayBuffer(84+50*tris.length),view=new DataView(buffer),i=84
+ view.setUint32(80,tris.length,true)
+ for(let [a,b,c] of tris){
+    for(let v of [...normal(a,b,c),...a,...b,...c]){view.setFloat32(i,v,true);i+=4}
+    i+=2
+ }
+ return buffer
+}
+
+// A fixed native polyhedron for assembly in OpenSCAD. Adjust before export.
+function indexed(triangles) {
+ const vertices=[], ids=new Map(),faces=[]
+ function id(a){
+  const key=a.join(',')
+  if(!ids.has(key)){ids.set(key,vertices.length);vertices.push(a)}
+  return ids.get(key)
+ }
+ for(let [a,b,c,g] of triangles)faces.push([id(a),id(b),id(c),g])
+ return {vertices,faces}
+}
+function asScad(mesh,p,part) {
+ const {vertices,faces}=indexed(mesh)
+ const pts=vertices.map(a=>'['+a.map(v=>Number(v.toFixed(7))).join(',')+']').join(',\n')
+ const fs=faces.map(([a,b,c])=>'['+a+','+c+','+b+']').join(',\n')
+ return '// T10 V6 | mm | '+part+' | fixed mesh, edit in T10_V6.html before export\n// '+JSON.stringify(p)+
+  '\nmodule T10_V6(){\npolyhedron(points=[\n'+pts+'\n], faces=[\n'+fs+'\n],convexity=12);\n}\nT10_V6();\n'
+}
+if(typeof module!=='undefined')module.exports={V6,N,profile,validate,stations,rim,section,area,build,normal,stl,indexed,asScad}
+
+let showPlug=true
+// 供电插头仅供可视化。网格和 SCAD 始终只含风道。
+function ring(z,fn,n=N) {
+  return Array.from({length:n},(_,i)=>[...fn(Math.cos(i*TAU/n),Math.sin(i*TAU/n)),z])
+}
+function plugGlyph(p) {
+ const X=p.dx+4, Y=-16, Z=86,A=50,out=[]
+ const q=(a,b,c,d,g)=>out.push([a,b,c,g],[a,c,d,g])
+ const box=(x,y,z,w,h,l,g)=>{
+   const t=[[x,y,z],[x+w,y,z],[x+w,y+h,z],[x,y+h,z]].map(a=>a.slice())
+   const s=t.map(([i,j,k])=>[i,j,k+l])
+   q(t[0],t[3],t[2],t[1],g);q(...s,g)
+   for(let i=0;i<4;i++){let j=(i+1)%4;q(t[i],t[j],s[j],s[i],g)}
+ }
+ const length=Math.min(16,A*.5),free=Math.max(0,Math.min(20,A-length-14))
+ box(X-5.8,Y-18,Z-length,11.6,18,length,4)
+ box(X-7.6,Y-11.8,Z-length+1,2.2,5.6,length-1,5)
+ box(X-9,Y-12.2,Z-length+1,2.6,6.4,4,4)
+ for(let j=0;j<4;j++)for(let i=0;i<2;i++){
+   const radius=Math.min(A-length-free-1.5,14)-j*Math.min(3.2,(A-length-free-2)/4)
+   let prev
+   function seg(z,y,a){
+     const ring3=ring(0,(x,dy)=>[X-2.1+4.2*i+1.32*x,y+1.32*dy*Math.cos(a)],12).map(([x,t,_],l)=>[x,t,z-1.32*Math.sin(l*TAU/12)*Math.sin(a)])
+     if(prev)for(let k=0;k<12;k++){let l=(k+1)%12;q(prev[l],prev[k],ring3[k],ring3[l],j%2?5:4)}
+     prev=ring3
+   }
+   const v=Y-2.6-4.2*j
+   if(free>.0001)seg(Z-length,v,0)
+   for(let k=0;k<=10;k++){let a=k*Math.PI/20;seg(Z-length-free-radius*Math.sin(a),v-radius*(1-Math.cos(a)),a)}
+   seg(Z-length-free-radius,Math.min(-53,v-radius-4),Math.PI/2)
+ }
+ return out
+}
+
+const $=id=>document.getElementById(id)
+let yaw=-132,pit=20,mesh=[],raf=0
+const can=$('model'),ctx=can.getContext('2d',{alpha:true})
+function schedule(){cancelAnimationFrame(raf);raf=requestAnimationFrame(draw)}
+function draw(){
+ const ratio=Math.min(2,window.devicePixelRatio),W=can.width=Math.round(can.clientWidth*ratio),H=can.height=Math.round(can.clientHeight*ratio)
+ if(!mesh.length||W===0||H===0)return
+ const a=yaw*TAU/360,b=pit*TAU/360,c=Math.cos(a),s=Math.sin(a),u=Math.cos(b),v=Math.sin(b)
+ function rot([x,y,z]){let d=z*c-x*s;return [x*c+z*s,y*u-d*v,y*v+d*u]}
+ const pix=ctx.createImageData(W,H),zbuf=new Float32Array(W*H);zbuf.fill(Infinity)
+ const light=[-.48,-.65,-.59],color=[[54,87,110],[49,120,143],[35,64,83],[12,183,142],[232,133,53],[157,72,26]]
+ const display=showPlug&&part==='duct'?mesh.concat(plugGlyph(current)):mesh
+ let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity
+ let pts=new Map()
+ for(let tri of display)for(let j=0;j<3;j++){
+   let key=tri[j];if(pts.has(key)) continue
+   let p=rot(key);pts.set(key,p)
+   x0=Math.min(x0,p[0]);y0=Math.min(y0,p[1]);x1=Math.max(x1,p[0]);y1=Math.max(y1,p[1])
+ }
+ const sc=Math.min((W-56*ratio)/(x1-x0),(H-65*ratio)/(y1-y0))
+ for(let p of pts.values()){p[0]=W/2+sc*(p[0]-(x1+x0)/2);p[1]=H/2-6*ratio+sc*(p[1]-(y1+y0)/2);p[2]*=sc}
+ for(let [A,B,C,g] of display){
+    let p=pts.get(A),q=pts.get(B),r=pts.get(C)
+    let dx=q[0]-p[0],dy=q[1]-p[1],ex=r[0]-p[0],ey=r[1]-p[1],det=dx*ey-dy*ex
+    if(det>=-1e-10)continue
+    let n=normal(p,q,r)
+    let bright=.65+.5*Math.max(0,n[0]*light[0]+n[1]*light[1]+n[2]*light[2])+.09*(1+n[2])
+    let col=color[g].map(k=>Math.min(255,Math.round(k*bright+7)))
+    let minx=Math.max(0,Math.floor(Math.min(p[0],q[0],r[0]))),maxx=Math.min(W-1,Math.ceil(Math.max(p[0],q[0],r[0]))),miny=Math.max(0,Math.floor(Math.min(p[1],q[1],r[1]))),maxy=Math.min(H-1,Math.ceil(Math.max(p[1],q[1],r[1])))
+    for(let y=miny;y<=maxy;y++)for(let x=minx;x<=maxx;x++){
+       let j=((x-p[0])*ey-(y-p[1])*ex)/det,k=((y-p[1])*dx-(x-p[0])*dy)/det
+       if(j<-.000001||k<-.000001||j+k>1.000001)continue
+       let Z=p[2]+j*(q[2]-p[2])+k*(r[2]-p[2]),i=y*W+x
+       if(Z>=zbuf[i])continue
+       zbuf[i]=Z;i*=4;pix.data[i]=col[0];pix.data[i+1]=col[1];pix.data[i+2]=col[2];pix.data[i+3]=255
+    }
+ }
+ ctx.putImageData(pix,0,0)
+}
+let drag=null
+can.onpointerdown=e=>{can.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY,yaw,pit]}
+can.onpointermove=e=>{if(!drag)return
+ yaw=drag[2]+.48*(e.clientX-drag[0]);pit=Math.max(-89.9,Math.min(89.9,drag[3]+.48*(e.clientY-drag[1])));schedule()}
+can.onpointerup=can.onlostpointercapture=()=>{drag=null}
+for(let el of document.querySelectorAll('[data-view]'))el.onclick=()=>{[yaw,pit]=el.dataset.view.split(',').map(Number);schedule()}
+new ResizeObserver(schedule).observe(can)
+
+let current={...V6},part='duct'
+const fields=['length','dx','bore','lip','sata','hole']
+function reset(){
+ for(const key of fields)$(key).value=V6[key]
+ $('kind').value='duct';$('plug').checked=true
+ yaw=-132;pit=20;update()
+}
+function update(){
+ try{
+  const p={...V6}
+  for(const key of fields){
+    if(!$(key).checkValidity()||!Number.isFinite($(key).valueAsNumber))throw Error('请按标示范围填写所有尺寸。')
+    p[key]=$(key).valueAsNumber
+  }
+  p.powerStart=Math.min(V6.powerStart,p.length-49.5)
+  let candidate=build(p,$('kind').value)
+  current=p;mesh=candidate;part=$('kind').value;showPlug=$('plug').checked
+  $('plug').disabled=part!=='duct'
+  $('area').textContent=Math.round(area(section(p,0))).toLocaleString('zh-CN')
+  $('run').textContent=(part==='duct'?p.length:stations(p).find(z=>z>=9)).toFixed(2)
+  $('max').textContent=Math.max(...mesh.filter(([a,b,c])=>Math.max(a[2],b[2],c[2])>0)
+    .map(([a,b,c])=>Math.asin(-normal(a,b,c)[2])*180/Math.PI)).toFixed(1)
+  const custom=fields.some(k=>p[k]!==V6[k])
+  $('state').textContent=(custom?'已改尺寸 · 请重新试配':'默认尺寸')+' / '+(part==='duct'?'整件':'入口试片')
+  $('hint').textContent=part==='duct'?'大口朝下，橙色插头只用于示意。':'只检查贴框、走线和孔位，不装入成品。'
+  $('error').textContent=''
+  $('stl').disabled=$('scad').disabled=false
+  schedule()
+ }catch(e){
+  $('error').textContent=e.message+' 预览保留上一次的有效尺寸。'
+  $('stl').disabled=$('scad').disabled=true
+ }
+}
+function save(kind){
+ const name='T10_V6'+(part==='duct'?'':'_fit')+(fields.some(k=>current[k]!==V6[k])?'_custom':'')
+ const url=URL.createObjectURL(new Blob([kind==='stl'?stl(mesh):asScad(mesh,current,part)],
+    {type:kind==='stl'?'model/stl':'text/plain'}))
+ const a=document.createElement('a');a.download=name+'.'+kind;a.href=url
+ document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),5000)
+}
+for(const key of fields.concat('kind','plug'))$(key).oninput=update
+$('reset').onclick=reset
+$('stl').onclick=()=>save('stl')
+$('scad').onclick=()=>save('scad')
+reset()
+
+</script>
+</html>

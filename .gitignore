@@ -3,3 +3,13 @@ __pycache__/
 node_modules/
 .DS_Store
 *.gcode
+
+# Local solver cache, environments, meshes and time directories
+.cfd/
+cfd/cases/*
+!cfd/cases/README.md
+processor*/
+postProcessing/
+**/polyMesh/
+slurm-*.out
+*.foam

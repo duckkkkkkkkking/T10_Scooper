@@ -1,0 +1,20 @@
+solvers
+{
+    p
+    {
+        solver GAMG; smoother GaussSeidel; tolerance 1e-9; relTol 0.03;
+        nCellsInCoarsestLevel 25; nPreSweeps 0; nPostSweeps 2;
+        cacheAgglomeration true; agglomerator faceAreaPair; mergeLevels 1;
+    }
+    "(U|k|omega)"
+    {
+        solver smoothSolver; smoother symGaussSeidel; nSweeps 2;
+        tolerance 1e-9; relTol 0.08;
+    }
+}
+SIMPLE { nNonOrthogonalCorrectors 1; }
+relaxationFactors
+{
+    fields { p 0.30; }
+    equations { U 0.72; k 0.60; omega 0.60; }
+}

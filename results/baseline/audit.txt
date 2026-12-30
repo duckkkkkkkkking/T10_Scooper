@@ -1,0 +1,75 @@
+9ef128597fc1c8fe0fdb5c156ddd9b3cbc467f58
+hyx-ubuntu
+PRETTY_NAME="Ubuntu 24.04.5 LTS"
+NAME="Ubuntu"
+VERSION_ID="24.04"
+Architecture:                            x86_64
+CPU op-mode(s):                          32-bit, 64-bit
+Address sizes:                           48 bits physical, 48 bits virtual
+Byte Order:                              Little Endian
+CPU(s):                                  32
+On-line CPU(s) list:                     0-31
+Vendor ID:                               AuthenticAMD
+Model name:                              AMD Ryzen 9 9950X 16-Core Processor
+CPU family:                              26
+Model:                                   68
+Thread(s) per core:                      2
+Core(s) per socket:                      16
+Socket(s):                               1
+Stepping:                                0
+Frequency boost:                         enabled
+CPU(s) scaling MHz:                      19%
+CPU max MHz:                             5756.4521
+CPU min MHz:                             624.1940
+BogoMIPS:                                8599.99
+               total        used        free      shared  buff/cache   available
+Mem:            60Gi       2.9Gi        19Gi       5.4Mi        37Gi        57Gi
+Swap:          8.0Gi        36Ki       8.0Gi
+OpenFOAM-v2512
+mpirun (Open MPI) 4.1.6
+slurm 26.11.0
+Python 3.12.3
+v22.23.5
+Package         Version
+--------------- -------
+contourpy       1.4.0
+cycler          0.12.1
+fonttools       4.69.1
+kiwisolver      1.5.1
+matplotlib      3.10.3
+numpy           2.2.6
+packaging       26.4
+pillow          13.0.0
+pip             25.2
+pyparsing       3.3.4
+python-dateutil 4.0.0
+scipy           1.15.3
+tzdata          2026.6
+PASS reference/T10_V4_duct_trial.stl triangles=18568 vertices=9280 euler=-4 components=1 volume_mm3=53400.043 max_overhang_deg=44.865 intersections=0
+PASS print/T10_V5.stl triangles=52552 vertices=26272 euler=-4 components=1 volume_mm3=48658.785 max_overhang_deg=56.333 intersections=0 length_mm=85.5 outlet_xy_limits=[-18.0, -13.0, -4.0, 49.0] bore_min_diameters_mm=[4.5902, 4.5902] tool_radius_lower_bound_mm=17.534 power_vertical_mm=3.0 sata_vertical_mm=10.0
+PASS print/T10_V5_fit.stl triangles=7752 vertices=3872 euler=-4 components=1 volume_mm3=13652.944 max_overhang_deg=56.264 intersections=0
+T10_V4_duct_trial.stl  length=84.5 mm  inlet=8138.92 mm²  outlet=580.00 mm²  outlet center=[-11.0, 18.0] mm  largest rise after a minimum=0.00000 mm²  samples=170
+T10_V5.stl  length=85.5 mm  inlet=9199.93 mm²  outlet=580.00 mm²  outlet center=[-11.0, 18.0] mm  largest rise after a minimum=0.00000 mm²  samples=172
+Inlet area change = +13.04%
+  z (mm)    V4 (mm²)    V5 (mm²)
+     0.0     8138.92     9199.93
+     4.0     8138.92     8592.43
+    10.0     7123.75     7516.62
+    20.0     5534.60     5564.79
+    30.0     4108.97     3873.39
+    36.0     3342.13     3366.97
+    50.0     2402.23     2441.21
+    60.0     1777.67     1765.31
+    70.0     1133.90     1074.04
+    80.0      580.00      588.01
+    84.5      580.00      580.00
+    85.5           -      580.00
+Air shell matches solid, mm³ {'triangles': 26560, 'vertices': 13282, 'euler': 2, 'components': 1, 'volume_mm3': 304514.622, 'max_overhang_deg': 12.976, 'intersections': 0}
+Offline export matches T10_V5.stl
+Offline export matches T10_V5_fit.stl
+Canvas render, size guard, reset and manual length passed
+Full SCAD matches
+c0a69bf9d614528f00fe6b42c4306de0296dad0cb11977c9cec51c1ceb32f820  geometry/T10_V5_air_m.obj
+faea1e242dc7e08364ad2ccb33756efc98fd748043826a4a7027507335e77969  geometry/T10_V5_fixed.scad
+c2ca4b87faa5c99733a320c4c67409a751122bf42e2486f07c02abb50deec7f7  reference/T10_V4_duct_trial.stl
+bdbf939c8448726278356dedce3434dca52ce1462bcf102e9032ca9ecb4bb928  print/T10_V5.stl
