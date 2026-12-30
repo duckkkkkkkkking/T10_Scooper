@@ -1,0 +1,21 @@
+{
+  "length": 85.5,
+  "dx": -11,
+  "dy": -18,
+  "W": 10,
+  "H": 58,
+  "wall": 2,
+  "neck": 3,
+  "bore": 112,
+  "hole": 4.6,
+  "lip": 1.8,
+  "sata": 5,
+  "clearance": 10,
+  "reach": 50,
+  "powerStart": 36,
+  "ease": 11,
+  "sideEase": 12,
+  "start": 15,
+  "shape": 1.2,
+  "fill": 0.8
+}

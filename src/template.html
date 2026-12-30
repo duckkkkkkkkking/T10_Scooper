@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>T10 V5 单卡导风罩</title>
+<style>
+:root{font-family:system-ui,"Microsoft YaHei",sans-serif;color:#102f43;background:#eef4f6;font-size:15px}
+*{box-sizing:border-box}body{margin:0}main{max-width:1190px;padding:28px;margin:auto}header,.row,.nav{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header{margin-bottom:20px}h1{font-size:26px;margin:0 0 7px}h2{font-size:18px;margin:0}p{margin:0;color:#4c6574;line-height:1.65}
+small,.note{font-size:13px;line-height:1.6;color:#536e7b}small{display:block}strong{font-weight:650;color:#086a60}
+section{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(300px,1fr);gap:18px}article,aside,footer{background:white;border-radius:16px;border:1px solid #d6e2e6;padding:20px}
+article{min-width:0;display:flex;flex-direction:column}.nav{flex-wrap:wrap;justify-content:center}.nav button{font-size:13px;padding:7px 12px}
+button,select,input{font:inherit;border:1px solid #c5d5de;border-radius:8px;color:#133f55;background:white;padding:8px 10px;cursor:pointer}
+input{min-width:0;width:100%;margin-top:5px;cursor:text;font-variant-numeric:tabular-nums}input[type=checkbox]{width:auto;accent-color:#0b746a}
+button:hover{background:#e8f7f4}button:disabled{opacity:.45;cursor:default}select{width:100%;margin:15px 0 7px}input:invalid{border-color:#ad4700}
+canvas{width:100%;height:clamp(310px,49vh,525px);display:block;touch-action:none;cursor:grab;flex:1 1 auto}canvas:active{cursor:grabbing}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;margin-top:16px;border-top:1px solid #dbe6eb;padding-top:16px}
+.stats div+div{border-left:1px solid #dbe6eb}.stats b{font-size:21px}.stats span{font-size:12px}
+.params{display:grid;grid-template-columns:1fr 1fr;gap:13px 16px;margin:12px 0;font-size:14px}.params small{font-size:12px}
+#stl{background:#09675c;color:white;border-color:transparent;flex:1}#stl:hover{background:#095249}#error{color:#a94205;margin:4px 0 10px}
+footer{margin-top:18px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:20px;font-size:14px}footer strong{display:block;margin-bottom:6px}
+#state{font-size:13px;background:#e7f6f2;border-radius:8px;padding:6px 10px}
+@media(max-width:815px){main{padding:12px}section,footer{grid-template-columns:1fr}h1{font-size:21px}article,aside{padding:14px}header .note{display:none}canvas{height:330px}.stats b{font-size:17px}}
+</style>
+<main>
+<header><div><h1>T10 单卡导风罩　/　V5</h1><p>厚尚 4U410　·　科脑 X99 T8D　·　120 mm 前置进风</p></div><div class="note">离线模型　/　单位 mm<br>拖动模型旋转查看</div></header>
+<section><article><div class="row"><strong id="state"></strong><label class="note"><input type="checkbox" id="plug"> 8-pin 示意</label></div>
+<canvas id="model" aria-label="三维导风罩，可拖动旋转"></canvas>
+<div class="nav"><button data-view="-132,20">斜视</button><button data-view="0,0">风扇端</button><button data-view="-90,0">侧视</button><button data-view="180,0">显卡端</button><button data-view="-90,89.9">俯视</button></div>
+<div class="stats"><div><small>当前件长度</small><b id="run"></b> <span>mm</span></div><div><small>入口几何面积</small><b id="area"></b> <span>mm²</span></div><div><small>最陡悬垂 / 相对竖直</small><b id="max"></b> <span>°</span></div></div>
+</article>
+<aside><div class="row"><h2>打印尺寸</h2><button id="reset">恢复默认</button></div>
+<select id="kind" aria-label="选择零件"><option value="duct">整件 · 一体打印</option><option value="base">可选试片 · 风扇端</option></select>
+<p id="hint" class="note"></p>
+<div class="params">
+<label>整罩长度<input type="number" id="length" step=".1" min="82.5" max="88.5" required><small>82.5 至 88.5</small></label>
+<label>出口横向偏移<input type="number" id="dx" step=".1" min="-14" max="-8" required><small>−14 至 −8，负值偏硬盘</small></label>
+<label>入口公称直径<input type="number" id="bore" step=".1" min="108" max="113" required><small>108 至 113</small></label>
+<label>上排通孔直径<input type="number" id="hole" step=".1" min="4.2" max="5.2" required><small>4.2 至 5.2</small></label>
+<label>下缘封边厚度<input type="number" id="lip" step=".1" min="1.4" max="2.4" required><small>1.4 至 2.4，沿风向</small></label>
+<label>SATA 高出框底<input type="number" id="sata" step=".1" min="3" max="9" required><small>3 至 9，另留 10 净空</small></label>
+</div><div id="error" role="alert" class="note"></div>
+<div class="row"><button id="stl">下载 STL</button><button id="scad">导出 SCAD</button></div>
+<p class="note" style="margin-top:12px">SCAD 为当前尺寸的固定网格。导出前在此调整参数。自定义尺寸需另行检查装配和切片。</p>
+</aside></section>
+<footer>
+<div><strong>01　对准风扇</strong><p>从前扇朝机尾看。两上孔间距 105，出口中心下移 18，净口 10 × 58。风扇侧大口朝下，100% 打印。</p></div>
+<div><strong>02　断电试装</strong><p>先把线束拨离下缘，检查封边与扇框贴合。核对 8-pin 卡扣和 SATA 插头。出口不得顶住显卡。</p></div>
+<div><strong>03　检查散热</strong><p>只计算了几何尺寸。沿用同一转速和负载，分级比较温升、功率及频率。发现异常立即停测。</p></div>
+</footer></main>
+<script>
+/*BUNDLE*/
+</script>
+</html>
